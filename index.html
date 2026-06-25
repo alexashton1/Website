@@ -419,8 +419,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Fill these in from your Supabase project (Settings -> API). The anon
 // key is safe to expose in frontend code — it only ever does what your
 // Row Level Security policies (see supabase-schema.sql) allow.
-const SUPABASE_URL = "REPLACE_WITH_SUPABASE_URL";
-const SUPABASE_ANON_KEY = "REPLACE_WITH_SUPABASE_ANON_KEY";
+const SUPABASE_URL = "https://hgxxkuyeksutspvmnpxq.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhneHhrdXlla3N1dHNwdm1ucHhxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIzODA1MDYsImV4cCI6MjA5Nzk1NjUwNn0.im9hmVr5SGpfYwZ0XGapYWDQrE-3CLkgslnkZwp-rJw";
 const supabaseConfigured = !SUPABASE_URL.startsWith("REPLACE_");
 const supabase = supabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
