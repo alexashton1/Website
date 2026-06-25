@@ -1,0 +1,42 @@
+name: Update daily prices
+
+on:
+  schedule:
+    # 06:45 UTC daily — before UK racing gets underway. Adjust as you like.
+    - cron: "45 6 * * *"
+  workflow_dispatch: {}   # lets you trigger a manual refresh from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch latest prices
+        env:
+          RACING_API_USER: ${{ secrets.RACING_API_USER }}
+          RACING_API_PASS: ${{ secrets.RACING_API_PASS }}
+        run: node scripts/fetch-data.js
+
+      - name: Notify users of tracked horses running today
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NOTIFY_FROM_EMAIL: ${{ secrets.NOTIFY_FROM_EMAIL }}
+        run: node scripts/check-tracked-horses.js
+
+      - name: Commit updated data if changed
+        run: |
+          git config user.name "steamer-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/data.json
+          git diff --quiet --cached || git commit -m "Daily price refresh"
+          git push

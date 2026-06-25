@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Steamer — Today's UK racing prices, compared</title>
+<meta name="description" content="Daily comparison of UK racing odds across major bookmakers, plus the day's biggest steamers and drifters. Updated every morning." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@600;800&family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#0B1F17;
+    --panel:#11281F;
+    --panel-line:#23463A;
+    --paper:#F2EEE2;
+    --paper-dim:#B9C9BE;
+    --amber:#F5A623;
+    --steamer:#3FCB82;
+    --drifter:#E2543B;
+    --radius:10px;
+    --maxw:1080px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--board);
+    color:var(--paper);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  a{color:var(--amber);}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 18px;}
+
+  /* ---------- header ---------- */
+  header.site{
+    position:sticky;top:0;z-index:30;
+    background:linear-gradient(180deg,#0E2419,#0B1F17 90%);
+    border-bottom:1px solid var(--panel-line);
+  }
+  .head-row{display:flex;align-items:baseline;justify-content:space-between;padding:16px 18px;gap:12px;flex-wrap:wrap;}
+  .logo{
+    font-family:'Big Shoulders',sans-serif;
+    font-weight:800;
+    letter-spacing:0.04em;
+    font-size:clamp(28px,5vw,38px);
+    color:var(--paper);
+    text-transform:uppercase;
+    line-height:1;
+  }
+  .logo span{color:var(--amber);}
+  .meta-line{font-size:12.5px;color:var(--paper-dim);text-align:right;font-family:'IBM Plex Mono',monospace;}
+  .demo-flag{
+    display:inline-block;margin-top:4px;
+    background:var(--drifter);color:#fff;font-size:10.5px;font-weight:600;
+    padding:2px 7px;border-radius:4px;letter-spacing:.06em;text-transform:uppercase;
+  }
+
+  /* ---------- auth ---------- */
+  .auth-widget{position:relative;}
+  .auth-btn{
+    background:var(--panel);border:1px solid var(--panel-line);color:var(--paper);
+    font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:6px;cursor:pointer;
+  }
+  .auth-btn:hover{border-color:var(--amber);color:var(--amber);}
+  .auth-panel{
+    position:absolute;right:0;top:calc(100% + 8px);z-index:40;
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);
+    padding:12px;width:240px;box-shadow:0 8px 24px rgba(0,0,0,.4);
+  }
+  .auth-panel form{display:flex;flex-direction:column;gap:8px;}
+  .auth-panel input{
+    background:#0E2017;border:1px solid var(--panel-line);color:var(--paper);
+    border-radius:6px;padding:8px 9px;font-size:13px;font-family:'Inter',sans-serif;
+  }
+  .auth-panel button[type="submit"]{
+    background:var(--amber);color:#15110a;border:none;border-radius:6px;
+    padding:8px;font-weight:600;font-size:13px;cursor:pointer;
+  }
+  .auth-status{font-size:11.5px;color:var(--paper-dim);margin:8px 0 0;}
+  .auth-signed-in{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--paper-dim);}
+  .auth-signed-in span{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- ticker ---------- */
+  .ticker-outer{
+    background:#081712;
+    border-bottom:1px solid var(--panel-line);
+    overflow:hidden;
+    white-space:nowrap;
+    position:relative;
+  }
+  .ticker-outer::before,.ticker-outer::after{
+    content:"";position:absolute;top:0;bottom:0;width:36px;z-index:2;pointer-events:none;
+  }
+  .ticker-outer::before{left:0;background:linear-gradient(90deg,#081712,transparent);}
+  .ticker-outer::after{right:0;background:linear-gradient(270deg,#081712,transparent);}
+  .ticker-track{
+    display:inline-flex;align-items:center;gap:36px;
+    padding:9px 0;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    animation:scroll 38s linear infinite;
+  }
+  .ticker-outer:hover .ticker-track{animation-play-state:paused;}
+  @keyframes scroll{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+  .tick{display:inline-flex;align-items:center;gap:8px;padding:0 18px;border-right:1px solid var(--panel-line);}
+  .tick b{color:var(--paper);font-weight:600;}
+  .tick.steamer .arrow{color:var(--steamer);}
+  .tick.drifter .arrow{color:var(--drifter);}
+  .tick-label{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--paper-dim);}
+
+  /* ---------- race nav ---------- */
+  .race-nav{display:flex;gap:8px;flex-wrap:wrap;padding:16px 0 4px;}
+  .race-chip{
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;
+    background:var(--panel);border:1px solid var(--panel-line);color:var(--paper-dim);
+    padding:6px 11px;border-radius:20px;cursor:pointer;transition:all .15s;
+  }
+  .race-chip:hover, .race-chip.active{background:var(--amber);color:#15110a;border-color:var(--amber);}
+
+  .finder-panel{
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);
+    padding:14px 16px;margin:18px 0 0;
+  }
+  .finder-panel h3{
+    font-family:'Big Shoulders',sans-serif;font-size:14px;text-transform:uppercase;
+    letter-spacing:.06em;margin:0 0 4px;color:var(--paper);
+  }
+  .finder-hint{font-size:11.5px;color:var(--paper-dim);margin:0 0 12px;}
+  .finder-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px;}
+  .finder-controls select,.finder-controls input[type="number"]{
+    background:#0E2017;border:1px solid var(--panel-line);color:var(--paper);
+    border-radius:6px;padding:7px 9px;font-size:12.5px;font-family:'Inter',sans-serif;
+  }
+  .finder-controls input[type="number"]{width:90px;}
+  .finder-check{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--paper-dim);}
+  .finder-reset{
+    background:none;border:1px solid var(--panel-line);color:var(--paper-dim);
+    border-radius:6px;padding:7px 11px;font-size:12px;cursor:pointer;
+  }
+  .finder-reset:hover{border-color:var(--amber);color:var(--amber);}
+  .finder-row{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+    border-top:1px solid var(--panel-line);padding:9px 2px;font-size:13px;
+  }
+  .finder-row:first-of-type{border-top:none;}
+  .finder-row .fr-when{font-family:'IBM Plex Mono',monospace;color:var(--paper-dim);font-size:12px;min-width:130px;}
+  .finder-row .fr-name{font-weight:600;}
+  .finder-row .fr-trainer{color:var(--paper-dim);font-size:12px;}
+  .finder-row .fr-price a{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--steamer);
+    background:#1B3A28;border-radius:5px;padding:4px 9px;text-decoration:none;
+  }
+  .finder-empty{font-size:12.5px;color:var(--paper-dim);font-style:italic;padding:8px 0;}
+
+  /* ---------- watchlist ---------- */
+  .tools-row{display:flex;flex-wrap:wrap;gap:14px;padding:14px 0 2px;align-items:flex-start;}
+  .watchlist-panel,.tracker-panel{
+    flex:1;min-width:260px;
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);
+    padding:12px 14px;
+  }
+  .watchlist-panel h3,.tracker-panel h3{
+    font-family:'Big Shoulders',sans-serif;font-size:13px;text-transform:uppercase;
+    letter-spacing:.06em;margin:0 0 4px;color:var(--paper);
+  }
+  .watchlist-hint{font-size:11.5px;color:var(--paper-dim);margin:0 0 10px;}
+  .watchlist-form{display:flex;gap:6px;margin-bottom:10px;}
+  .watchlist-form input{
+    flex:1;background:#0E2017;border:1px solid var(--panel-line);color:var(--paper);
+    border-radius:6px;padding:7px 9px;font-size:13px;font-family:'Inter',sans-serif;
+  }
+  .watchlist-form input:focus{outline:2px solid var(--amber);outline-offset:1px;}
+  .watchlist-form button{
+    background:var(--amber);color:#15110a;border:none;border-radius:6px;
+    padding:7px 13px;font-weight:600;font-size:13px;cursor:pointer;
+  }
+  .watchlist-form button:hover{background:#ffc04d;}
+  .watchlist-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .watchlist-chip{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#1B3A28;color:var(--steamer);border-radius:14px;
+    padding:4px 6px 4px 10px;font-size:12.5px;font-family:'IBM Plex Mono',monospace;
+  }
+  .watchlist-chip button{
+    background:none;border:none;color:var(--steamer);cursor:pointer;font-size:13px;
+    line-height:1;padding:2px 4px;opacity:.75;
+  }
+  .watchlist-chip button:hover{opacity:1;}
+  .watchlist-empty{font-size:12px;color:var(--paper-dim);font-style:italic;}
+
+  .interesting-panel{
+    flex:1;min-width:260px;
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);
+    padding:12px 14px;
+  }
+  .interesting-panel h3{
+    font-family:'Big Shoulders',sans-serif;font-size:13px;text-transform:uppercase;
+    letter-spacing:.06em;margin:0 0 4px;color:var(--paper);
+  }
+  .interesting-hint{font-size:11.5px;color:var(--paper-dim);margin:0 0 10px;}
+  .interesting-item{
+    border-top:1px solid var(--panel-line);padding:8px 0;font-size:13px;
+  }
+  .interesting-item:first-of-type{border-top:none;padding-top:0;}
+  .interesting-item .who{font-weight:600;}
+  .interesting-item .where{color:var(--paper-dim);font-size:11.5px;font-family:'IBM Plex Mono',monospace;}
+  .interesting-item .why{color:var(--paper-dim);font-size:12.5px;margin-top:2px;}
+
+  .trainer-cell{color:var(--paper-dim);font-size:12.5px;}
+  .trainer-cell.watched{color:var(--amber);font-weight:600;}
+  .trainer-cell .star{margin-right:3px;}
+  tr.row-watched td{background:#1A2B1C;}
+  .notable-badge{
+    display:inline-block;margin-left:6px;font-size:10px;font-weight:600;
+    background:var(--amber);color:#15110a;border-radius:4px;padding:1px 5px;
+    text-transform:uppercase;letter-spacing:.04em;vertical-align:1px;
+  }
+
+  .trends-panel{
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:var(--radius);
+    padding:14px 16px;margin:14px 0 4px;
+  }
+  .trends-panel h3{
+    font-family:'Big Shoulders',sans-serif;font-size:14px;text-transform:uppercase;
+    letter-spacing:.06em;margin:0 0 4px;color:var(--paper);
+  }
+  .trends-hint{font-size:11.5px;color:var(--paper-dim);margin:0 0 12px;max-width:640px;}
+  .trend-item{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
+    border-top:1px solid var(--panel-line);padding:11px 0;flex-wrap:wrap;
+  }
+  .trend-item:first-of-type{border-top:none;padding-top:0;}
+  .trend-main .who{font-weight:600;font-size:13.5px;}
+  .trend-main .scenario{font-size:12.5px;color:var(--paper-dim);margin-top:1px;}
+  .trend-main .record{font-family:'IBM Plex Mono',monospace;font-size:12.5px;color:var(--steamer);margin-top:3px;}
+  .trend-main .src{font-size:10.5px;color:var(--paper-dim);margin-top:3px;}
+  .trend-main .src a{color:var(--paper-dim);}
+  .trend-add{
+    background:var(--amber);color:#15110a;border:none;border-radius:6px;
+    padding:6px 12px;font-weight:600;font-size:12px;cursor:pointer;white-space:nowrap;align-self:center;
+  }
+  .trend-add:hover{background:#ffc04d;}
+  .trend-add[disabled]{background:var(--panel-line);color:var(--paper-dim);cursor:default;}
+
+  /* ---------- race panel ---------- */
+  main{padding:8px 0 60px;}
+  .race-panel{
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:var(--radius);
+    margin:18px 0;
+    overflow:hidden;
+  }
+  .race-head{
+    display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px;
+    padding:14px 16px 10px;border-bottom:1px solid var(--panel-line);
+  }
+  .race-head h2{
+    font-family:'Big Shoulders',sans-serif;font-weight:700;font-size:20px;margin:0;
+    text-transform:uppercase;letter-spacing:.02em;
+  }
+  .race-head .course{color:var(--amber);}
+  .race-sub{font-size:12.5px;color:var(--paper-dim);}
+
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  th{
+    text-align:right;padding:8px 10px;font-size:10.5px;color:var(--paper-dim);
+    text-transform:uppercase;letter-spacing:.06em;font-weight:600;border-bottom:1px solid var(--panel-line);
+    white-space:nowrap;
+  }
+  th:first-child,th:nth-child(2){text-align:left;}
+  td{padding:9px 10px;text-align:right;border-bottom:1px solid #19332A;white-space:nowrap;}
+  td:first-child,td:nth-child(2){text-align:left;}
+  tr:last-child td{border-bottom:none;}
+  .runner-no{color:var(--paper-dim);font-family:'IBM Plex Mono',monospace;width:24px;}
+  .runner-name{font-weight:600;}
+  .bk-price{font-family:'IBM Plex Mono',monospace;color:var(--paper-dim);font-size:13px;}
+  .bk-price a{color:inherit;text-decoration:none;}
+  .bk-price a:hover{color:var(--amber);}
+  .best-cell{
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;
+    background:#1B3A28;color:var(--steamer);border-radius:5px;
+  }
+  .best-cell a{display:block;padding:4px 8px;color:inherit;text-decoration:none;}
+  .move{font-family:'IBM Plex Mono',monospace;font-size:12px;}
+  .move.steamer{color:var(--steamer);}
+  .move.drifter{color:var(--drifter);}
+  .move.steady{color:var(--paper-dim);}
+
+  /* ---------- footer ---------- */
+  footer{
+    border-top:1px solid var(--panel-line);padding:26px 0 50px;color:var(--paper-dim);font-size:12.5px;line-height:1.6;
+  }
+  footer h3{
+    font-family:'Big Shoulders',sans-serif;color:var(--paper);font-size:14px;
+    text-transform:uppercase;letter-spacing:.05em;margin:0 0 8px;
+  }
+  footer p{margin:0 0 14px;max-width:680px;}
+  .rg-badge{
+    display:inline-flex;gap:10px;align-items:center;margin-top:6px;
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--paper-dim);
+  }
+  .rg-badge b{color:var(--amber);}
+
+  @media (max-width:600px){
+    table{font-size:12px;}
+    th,td{padding:7px 6px;}
+    .logo{font-size:26px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="head-row wrap">
+    <div>
+      <div class="logo">STEAM<span>ER</span></div>
+    </div>
+    <div class="meta-line">
+      <div id="updated-line">loading prices…</div>
+      <span id="demo-flag" class="demo-flag" style="display:none;">Demo data</span>
+    </div>
+    <div id="auth-widget" class="auth-widget">
+      <button id="auth-open-btn" class="auth-btn">Sign in</button>
+      <div id="auth-panel" class="auth-panel" style="display:none;">
+        <form id="auth-form">
+          <input type="email" id="auth-email" placeholder="you@email.com" required autocomplete="email" />
+          <button type="submit">Send login link</button>
+        </form>
+        <p id="auth-status" class="auth-status"></p>
+      </div>
+      <div id="auth-signed-in" class="auth-signed-in" style="display:none;">
+        <span id="auth-email-label"></span>
+        <button id="auth-signout-btn" class="auth-btn">Sign out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="ticker-outer">
+  <div class="ticker-track" id="ticker-track"><span class="tick"><span class="tick-label">Loading movers…</span></span></div>
+</div>
+
+<div class="wrap">
+  <div class="finder-panel">
+    <h3>Find a bet</h3>
+    <p class="finder-hint">Filter today's card down to what matches what you're looking for. No tips — just narrowing the list.</p>
+    <div class="finder-controls">
+      <select id="f-course"><option value="">Any course</option></select>
+      <select id="f-grade"><option value="">Any grade</option></select>
+      <select id="f-move">
+        <option value="">Any movement</option>
+        <option value="steamer">Steamers only</option>
+        <option value="drifter">Drifters only</option>
+        <option value="steady">Steady only</option>
+      </select>
+      <input type="number" id="f-min" placeholder="Min price" step="0.5" min="1" />
+      <input type="number" id="f-max" placeholder="Max price" step="0.5" min="1" />
+      <label class="finder-check"><input type="checkbox" id="f-watched" /> Watched trainers only</label>
+      <label class="finder-check"><input type="checkbox" id="f-tracked" /> My tracked horses only</label>
+      <button type="button" id="f-reset" class="finder-reset">Reset</button>
+    </div>
+    <div id="finder-results"></div>
+  </div>
+
+  <div class="tools-row">
+    <div class="watchlist-panel">
+      <h3>My trainer watchlist</h3>
+      <p class="watchlist-hint">Add any trainers you personally want to keep an eye on — saved only in your browser, nobody else sees this list.</p>
+      <form class="watchlist-form" id="watchlist-form">
+        <input type="text" id="watchlist-input" placeholder="Trainer name…" autocomplete="off" />
+        <button type="submit">Add</button>
+      </form>
+      <div class="watchlist-chips" id="watchlist-chips"></div>
+    </div>
+    <div class="tracker-panel">
+      <h3>My horse tracker</h3>
+      <p class="watchlist-hint" id="tracker-hint">Sign in to track horses — from anywhere, not just today's card — and we'll email you when one is declared to run.</p>
+      <form class="watchlist-form" id="tracker-form" style="display:none;">
+        <input type="text" id="tracker-input" placeholder="Horse name…" autocomplete="off" />
+        <button type="submit">Track</button>
+      </form>
+      <div class="watchlist-chips" id="tracker-chips"></div>
+    </div>
+    <div class="interesting-panel">
+      <h3>Interesting today</h3>
+      <p class="interesting-hint">Runners with little or no form shown, paired with a real change in class or distance — worth a second look regardless of who trains them.</p>
+      <div id="interesting-list"></div>
+    </div>
+  </div>
+  <nav class="race-nav" id="race-nav"></nav>
+
+  <div class="trends-panel">
+    <h3>Trainer trends worth knowing</h3>
+    <p class="trends-hint">Specific, sourced course/meeting scenarios — not blanket trainer ratings, and not evergreen. Each one is scoped to a real situation and a real sample size, with a source. Add any name straight to your watchlist.</p>
+    <div id="trends-list"></div>
+  </div>
+</div>
+
+<main class="wrap" id="main"></main>
+
+<div class="wrap">
+  <footer>
+    <h3>What this is</h3>
+    <p>Steamer compares prices for today's UK racing across major bookmakers so you can see, race by race, who's currently offering the best price — and which horses the market has moved most on since the morning show. It does not predict winners or give betting advice; it shows what the market is already telling you.</p>
+    <h3>How it's built</h3>
+    <p>Prices refresh automatically once a day from a licensed racing data feed. No tips, no selections, no "guaranteed winners" — just prices, side by side. Some bookmaker links on this page are affiliate links: if you open an account through one, this site may earn a commission at no extra cost to you.</p>
+    <div class="rg-badge">18+ &nbsp;·&nbsp; <b>Gamble responsibly</b> &nbsp;·&nbsp; begambleaware.org &nbsp;·&nbsp; gamstop.co.uk</div>
+    <p style="margin-top:10px;"><a href="privacy.html">Privacy</a> &nbsp;·&nbsp; <a href="terms.html">Terms</a></p>
+  </footer>
+</div>
+
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+// ---------- Supabase config ----------
+// Fill these in from your Supabase project (Settings -> API). The anon
+// key is safe to expose in frontend code — it only ever does what your
+// Row Level Security policies (see supabase-schema.sql) allow.
+const SUPABASE_URL = "REPLACE_WITH_SUPABASE_URL";
+const SUPABASE_ANON_KEY = "REPLACE_WITH_SUPABASE_ANON_KEY";
+const supabaseConfigured = !SUPABASE_URL.startsWith("REPLACE_");
+const supabase = supabaseConfigured ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+let currentUser = null;
+
+function setAuthUI(user){
+  currentUser = user;
+  document.getElementById("auth-open-btn").style.display = user ? "none" : "inline-block";
+  document.getElementById("auth-panel").style.display = "none";
+  document.getElementById("auth-signed-in").style.display = user ? "flex" : "none";
+  if (user) document.getElementById("auth-email-label").textContent = user.email;
+
+  const trackerForm = document.getElementById("tracker-form");
+  const trackerHint = document.getElementById("tracker-hint");
+  trackerForm.style.display = user ? "flex" : "none";
+  trackerHint.textContent = user
+    ? "Add any horse, from anywhere — we'll email you when it's declared to run in a racecard we load."
+    : "Sign in to track horses — from anywhere, not just today's card — and we'll email you when one is declared to run.";
+
+  loadTrackedHorses();
+  if (currentData) render(currentData);
+}
+
+document.getElementById("auth-open-btn").onclick = () => {
+  const panel = document.getElementById("auth-panel");
+  panel.style.display = panel.style.display === "none" ? "block" : "none";
+};
+
+document.getElementById("auth-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const status = document.getElementById("auth-status");
+  if (!supabaseConfigured){
+    status.textContent = "Accounts aren't wired up yet — add your Supabase URL/key in index.html.";
+    return;
+  }
+  const email = document.getElementById("auth-email").value.trim();
+  status.textContent = "Sending…";
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: window.location.href } });
+  status.textContent = error ? `Error: ${error.message}` : "Check your email for a login link.";
+});
+
+document.getElementById("auth-signout-btn").onclick = async () => {
+  if (supabase) await supabase.auth.signOut();
+  setAuthUI(null);
+};
+
+if (supabaseConfigured){
+  supabase.auth.getSession().then(({ data }) => setAuthUI(data.session?.user || null));
+  supabase.auth.onAuthStateChange((_event, session) => setAuthUI(session?.user || null));
+} else {
+  console.warn("Supabase isn't configured yet — accounts and the horse tracker are disabled until you add SUPABASE_URL/SUPABASE_ANON_KEY.");
+}
+
+// ---------- horse tracker (account-backed, not localStorage) ----------
+let trackedHorses = []; // [{id, horse_name}]
+
+async function loadTrackedHorses(){
+  const box = document.getElementById("tracker-chips");
+  if (!currentUser || !supabase){
+    trackedHorses = [];
+    box.innerHTML = "";
+    return;
+  }
+  const { data, error } = await supabase
+    .from("tracked_horses")
+    .select("id,horse_name")
+    .order("created_at", { ascending: true });
+  trackedHorses = error ? [] : data;
+  renderTrackerChips();
+}
+
+function renderTrackerChips(){
+  const box = document.getElementById("tracker-chips");
+  box.innerHTML = trackedHorses.length === 0
+    ? `<span class="watchlist-empty">No horses tracked yet.</span>`
+    : trackedHorses.map(t => `
+        <span class="watchlist-chip">${t.horse_name}
+          <button type="button" data-untrack="${t.id}" aria-label="Stop tracking ${t.horse_name}">×</button>
+        </span>`).join("");
+  box.querySelectorAll("button[data-untrack]").forEach(btn => {
+    btn.onclick = async () => {
+      await supabase.from("tracked_horses").delete().eq("id", btn.dataset.untrack);
+      await loadTrackedHorses();
+      if (currentData) render(currentData);
+    };
+  });
+}
+
+document.getElementById("tracker-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!currentUser) return;
+  const input = document.getElementById("tracker-input");
+  const name = input.value.trim();
+  if (!name) return;
+  await supabase.from("tracked_horses").insert({ user_id: currentUser.id, horse_name: name });
+  input.value = "";
+  await loadTrackedHorses();
+  if (currentData) render(currentData);
+});
+
+function isTracked(horseName){
+  if (!horseName) return false;
+  const n = horseName.trim().toLowerCase();
+  return trackedHorses.some(t => t.horse_name.toLowerCase() === n);
+}
+
+const BOOKMAKERS = {
+  bet365:     { label: "bet365",        href: "#REPLACE_WITH_AFFILIATE_LINK_BET365" },
+  skybet:     { label: "Sky Bet",       href: "#REPLACE_WITH_AFFILIATE_LINK_SKYBET" },
+  willhill:   { label: "William Hill",  href: "#REPLACE_WITH_AFFILIATE_LINK_WILLHILL" },
+  paddypower: { label: "Paddy Power",   href: "#REPLACE_WITH_AFFILIATE_LINK_PADDYPOWER" },
+  betfairsp:  { label: "Betfair SP",    href: "#REPLACE_WITH_AFFILIATE_LINK_BETFAIR" }
+};
+
+const MOVE_THRESHOLD = 0.08; // 8% shift from the opening price to count as a steamer/drifter
+
+function fmtOdds(v){ return v.toFixed(2); }
+
+function classify(opening, best){
+  const change = (best - opening) / opening;
+  if (change <= -MOVE_THRESHOLD) return { kind: "steamer", change };
+  if (change >= MOVE_THRESHOLD)  return { kind: "drifter", change };
+  return { kind: "steady", change };
+}
+
+function bestPrice(prices){
+  let bestKey = null, bestVal = -Infinity;
+  for (const [k, v] of Object.entries(prices)){
+    if (v > bestVal){ bestVal = v; bestKey = k; }
+  }
+  return { key: bestKey, val: bestVal };
+}
+
+// ---------- personal trainer watchlist (stored only in this browser) ----------
+const WATCHLIST_KEY = "steamer_trainer_watchlist";
+let currentData = null;
+let allRunnersFlat = [];
+
+function populateFinderSelects(list){
+  const courseSel = document.getElementById("f-course");
+  const gradeSel = document.getElementById("f-grade");
+  const prevCourse = courseSel.value, prevGrade = gradeSel.value;
+
+  const courses = [...new Set(list.map(r => r.course))].sort();
+  const grades = [...new Set(list.map(r => r.grade))].sort();
+
+  courseSel.innerHTML = `<option value="">Any course</option>` +
+    courses.map(c => `<option value="${c}">${c}</option>`).join("");
+  gradeSel.innerHTML = `<option value="">Any grade</option>` +
+    grades.map(g => `<option value="${g}">${g}</option>`).join("");
+
+  courseSel.value = courses.includes(prevCourse) ? prevCourse : "";
+  gradeSel.value = grades.includes(prevGrade) ? prevGrade : "";
+}
+
+function renderFinderResults(){
+  const box = document.getElementById("finder-results");
+  const course = document.getElementById("f-course").value;
+  const grade = document.getElementById("f-grade").value;
+  const move = document.getElementById("f-move").value;
+  const min = parseFloat(document.getElementById("f-min").value);
+  const max = parseFloat(document.getElementById("f-max").value);
+  const watchedOnly = document.getElementById("f-watched").checked;
+  const trackedOnly = document.getElementById("f-tracked").checked;
+
+  let list = allRunnersFlat.filter(r => {
+    if (course && r.course !== course) return false;
+    if (grade && r.grade !== grade) return false;
+    if (move && r.kind !== move) return false;
+    if (!isNaN(min) && r.best < min) return false;
+    if (!isNaN(max) && r.best > max) return false;
+    if (watchedOnly && !r.watched) return false;
+    if (trackedOnly && !r.tracked) return false;
+    return true;
+  });
+
+  list.sort((a, b) => a.time.localeCompare(b.time));
+
+  if (list.length === 0){
+    box.innerHTML = `<p class="finder-empty">No runners match those filters.</p>`;
+    return;
+  }
+  box.innerHTML = list.map(r => {
+    const bk = BOOKMAKERS[r.bestKey] || { label: r.bestKey, href: "#" };
+    return `<div class="finder-row">
+      <span class="fr-when">${r.time} · ${r.course}</span>
+      <span class="fr-name">${r.name}</span>
+      <span class="fr-trainer">${r.trainer || "—"}</span>
+      <span class="fr-price"><a href="${bk.href}" target="_blank" rel="nofollow sponsored">${fmtOdds(r.best)} (${bk.label})</a></span>
+    </div>`;
+  }).join("");
+}
+
+["f-course","f-grade","f-move","f-min","f-max","f-watched","f-tracked"].forEach(id => {
+  document.getElementById(id).addEventListener("change", renderFinderResults);
+  document.getElementById(id).addEventListener("input", renderFinderResults);
+});
+document.getElementById("f-reset").addEventListener("click", () => {
+  document.getElementById("f-course").value = "";
+  document.getElementById("f-grade").value = "";
+  document.getElementById("f-move").value = "";
+  document.getElementById("f-min").value = "";
+  document.getElementById("f-max").value = "";
+  document.getElementById("f-watched").checked = false;
+  document.getElementById("f-tracked").checked = false;
+  renderFinderResults();
+});
+
+
+function loadWatchlist(){
+  try { return JSON.parse(localStorage.getItem(WATCHLIST_KEY)) || []; }
+  catch { return []; }
+}
+function saveWatchlist(list){
+  localStorage.setItem(WATCHLIST_KEY, JSON.stringify(list));
+}
+function isWatched(trainer, list){
+  if (!trainer) return false;
+  const t = trainer.trim().toLowerCase();
+  return list.some(w => w.toLowerCase() === t);
+}
+function renderWatchlistChips(){
+  const list = loadWatchlist();
+  const box = document.getElementById("watchlist-chips");
+  box.innerHTML = list.length === 0
+    ? `<span class="watchlist-empty">No trainers added yet.</span>`
+    : list.map(name => `
+        <span class="watchlist-chip">${name}
+          <button type="button" data-remove="${name}" aria-label="Remove ${name}">×</button>
+        </span>`).join("");
+  box.querySelectorAll("button[data-remove]").forEach(btn => {
+    btn.onclick = () => {
+      const next = loadWatchlist().filter(n => n !== btn.dataset.remove);
+      saveWatchlist(next);
+      renderWatchlistChips();
+      if (currentData) render(currentData);
+    };
+  });
+}
+function addTrainerToWatchlist(name){
+  name = name.trim();
+  if (!name) return;
+  const list = loadWatchlist();
+  if (!list.some(n => n.toLowerCase() === name.toLowerCase())) list.push(name);
+  saveWatchlist(list);
+  renderWatchlistChips();
+  if (currentData) render(currentData);
+}
+document.getElementById("watchlist-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const input = document.getElementById("watchlist-input");
+  addTrainerToWatchlist(input.value);
+  input.value = "";
+});
+renderWatchlistChips();
+
+
+function render(data){
+  document.getElementById("updated-line").textContent =
+    "Updated " + new Date(data.updated).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
+  document.getElementById("demo-flag").style.display = data.mode === "demo" ? "inline-block" : "none";
+
+  const nav = document.getElementById("race-nav");
+  const main = document.getElementById("main");
+  nav.innerHTML = ""; main.innerHTML = "";
+
+  const movers = [];
+  const interesting = [];
+  const watchlist = loadWatchlist();
+  allRunnersFlat = [];
+
+  data.races.forEach((race, i) => {
+    const chip = document.createElement("button");
+    chip.className = "race-chip";
+    chip.textContent = `${race.course} ${race.time}`;
+    chip.onclick = () => document.getElementById(`race-${i}`).scrollIntoView({behavior:"smooth", block:"start"});
+    nav.appendChild(chip);
+
+    const panel = document.createElement("section");
+    panel.className = "race-panel";
+    panel.id = `race-${i}`;
+
+    const bkKeys = Object.keys(race.runners[0]?.prices || {});
+
+    let rows = "";
+    race.runners.forEach(r => {
+      const best = bestPrice(r.prices);
+      const cls = classify(r.opening, best.val);
+      if (cls.kind !== "steady"){
+        movers.push({ course: race.course, time: race.time, name: r.name, ...cls, best: best.val });
+      }
+      if (r.notable_change){
+        interesting.push({ course: race.course, time: race.time, name: r.name, trainer: r.trainer, why: r.notable_change });
+      }
+      const watched = isWatched(r.trainer, watchlist);
+      const tracked = isTracked(r.name);
+      allRunnersFlat.push({
+        course: race.course, time: race.time, grade: race.grade || race.name,
+        name: r.name, trainer: r.trainer, best: best.val, bestKey: best.key,
+        kind: cls.kind, change: cls.change, watched, tracked
+      });
+      const cells = bkKeys.map(k => {
+        const v = r.prices[k];
+        const isBest = k === best.key;
+        const bk = BOOKMAKERS[k] || { label: k, href: "#" };
+        if (isBest){
+          return `<td class="best-cell"><a href="${bk.href}" target="_blank" rel="nofollow sponsored">${fmtOdds(v)}</a></td>`;
+        }
+        return `<td class="bk-price"><a href="${bk.href}" target="_blank" rel="nofollow sponsored">${fmtOdds(v)}</a></td>`;
+      }).join("");
+
+      const arrow = cls.kind === "steamer" ? "▼" : cls.kind === "drifter" ? "▲" : "•";
+      const pct = (Math.abs(cls.change) * 100).toFixed(0);
+      const moveText = cls.kind === "steady" ? "steady" : `${arrow} ${pct}%`;
+      const badge = r.notable_change ? `<span class="notable-badge" title="${r.notable_change}">flag</span>` : "";
+      const trackedBadge = tracked ? `<span class="notable-badge" style="background:var(--steamer)">tracked</span>` : "";
+
+      rows += `<tr class="${watched ? "row-watched" : ""}">
+        <td class="runner-no">${r.no}</td>
+        <td class="runner-name">${r.name}${badge}${trackedBadge}</td>
+        <td class="trainer-cell ${watched ? "watched" : ""}">${watched ? '<span class="star">★</span>' : ""}${r.trainer || "—"}</td>
+        ${cells}
+        <td class="move ${cls.kind}">${moveText}</td>
+      </tr>`;
+    });
+
+    const headerCells = bkKeys.map(k => `<th>${(BOOKMAKERS[k] || {label:k}).label}</th>`).join("");
+
+    panel.innerHTML = `
+      <div class="race-head">
+        <h2><span class="course">${race.course}</span> ${race.time} — ${race.name}</h2>
+        <div class="race-sub">Going: ${race.going}</div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>No</th><th>Horse</th><th>Trainer</th>${headerCells}<th>Move</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
+    main.appendChild(panel);
+  });
+
+  populateFinderSelects(allRunnersFlat);
+  renderFinderResults();
+
+  const interestingBox = document.getElementById("interesting-list");
+  interestingBox.innerHTML = interesting.length === 0
+    ? `<p class="watchlist-empty">Nothing flagged today.</p>`
+    : interesting.map(it => `
+        <div class="interesting-item">
+          <div class="who">${it.name} <span class="where">— ${it.trainer || "trainer n/a"}, ${it.course} ${it.time}</span></div>
+          <div class="why">${it.why}</div>
+        </div>`).join("");
+
+  const trendsBox = document.getElementById("trends-list");
+  const notes = data.trainer_notes || [];
+  trendsBox.innerHTML = notes.length === 0
+    ? `<p class="watchlist-empty">No trainer trend notes loaded.</p>`
+    : notes.map((n, idx) => {
+        const already = isWatched(n.trainer, watchlist);
+        return `
+        <div class="trend-item">
+          <div class="trend-main">
+            <div class="who">${n.trainer}</div>
+            <div class="scenario">${n.scenario}${n.period ? ` · ${n.period}` : ""}</div>
+            <div class="record">${n.record}</div>
+            <div class="src">Source: ${n.source_url ? `<a href="${n.source_url}" target="_blank" rel="nofollow">${n.source}</a>` : n.source}</div>
+          </div>
+          <button class="trend-add" type="button" data-trend-idx="${idx}" ${already ? "disabled" : ""}>
+            ${already ? "On watchlist" : "+ Add to watchlist"}
+          </button>
+        </div>`;
+      }).join("");
+  trendsBox.querySelectorAll("button[data-trend-idx]").forEach(btn => {
+    btn.onclick = () => addTrainerToWatchlist(notes[Number(btn.dataset.trendIdx)].trainer);
+  });
+
+
+  // ticker
+  const steamers = movers.filter(m => m.kind === "steamer").sort((a,b) => a.change - b.change).slice(0,5);
+  const drifters = movers.filter(m => m.kind === "drifter").sort((a,b) => b.change - a.change).slice(0,5);
+  const ticks = [];
+  steamers.forEach(m => ticks.push(`<span class="tick steamer"><span class="tick-label">Steamer</span><b>${m.name}</b> <span class="arrow">▼</span> now ${fmtOdds(m.best)} (${m.course} ${m.time})</span>`));
+  drifters.forEach(m => ticks.push(`<span class="tick drifter"><span class="tick-label">Drifter</span><b>${m.name}</b> <span class="arrow">▲</span> now ${fmtOdds(m.best)} (${m.course} ${m.time})</span>`));
+  if (ticks.length === 0) ticks.push(`<span class="tick"><span class="tick-label">No major market moves yet today</span></span>`);
+  document.getElementById("ticker-track").innerHTML = ticks.join("") + ticks.join(""); // duplicate for seamless loop
+}
+
+fetch("data/data.json", { cache: "no-store" })
+  .then(r => r.json())
+  .then(data => { currentData = data; render(data); })
+  .catch(err => {
+    document.getElementById("main").innerHTML =
+      `<p style="padding:30px 0;color:var(--drifter)">Couldn't load today's prices (${err.message}). Check data/data.json is present.</p>`;
+  });
+</script>
+
+</body>
+</html>
